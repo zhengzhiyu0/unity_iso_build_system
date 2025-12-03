@@ -47,5 +47,16 @@ namespace IsoGame.Cameras
                 cam.transform.position += delta * moveSpeed;
             }
         }
+
+        public void MoveTo(Vector3 worldPosition)
+        {
+            if (cam == null) cam = GetComponent<Camera>();
+            if (cam == null) cam = Camera.main;
+            if (cam == null) return;
+            Vector3 pos = cam.transform.position;
+            pos.x = worldPosition.x;
+            pos.y = worldPosition.y;
+            cam.transform.position = pos;
+        }
     }
 }

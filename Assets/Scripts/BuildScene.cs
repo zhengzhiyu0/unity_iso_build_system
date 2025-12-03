@@ -2,11 +2,38 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using IsoGame.Building;
+using IsoGame.Grid;
+using IsoGame.Cameras;
 
 public class BuildScene : MonoBehaviour
 {
     [Header("Test Buildings")]
     public BuildingData[] testBuildings;
+
+    void Start()
+    {
+        if (GridManager.Instance != null)
+        {
+            Vector2Int center = GridManager.Instance.GetCenterGrid();
+            Vector3 world = GridManager.Instance.GridToWorld(center);
+            var cam = Camera.main;
+            if (cam != null)
+            {
+                var cc = cam.GetComponent<CameraController>();
+                if (cc != null)
+                {
+                    cc.MoveTo(world);
+                }
+                else
+                {
+                    Vector3 p = cam.transform.position;
+                    p.x = world.x;
+                    p.y = world.y;
+                    cam.transform.position = p;
+                }
+            }
+        }
+    }
 
     // Update is called once per frame
     void Update()

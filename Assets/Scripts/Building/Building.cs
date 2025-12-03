@@ -76,6 +76,12 @@ namespace IsoGame.Building
             }
         }
 
+        public void SetSortingOrder(int order)
+        {
+            if (spriteRenderer == null) spriteRenderer = GetComponent<SpriteRenderer>();
+            if (spriteRenderer) spriteRenderer.sortingOrder = order;
+        }
+
         public void SetGridPosition(Vector2Int gridPos)
         {
             GridPosition = gridPos;

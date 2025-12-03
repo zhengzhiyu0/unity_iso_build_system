@@ -64,6 +64,37 @@ namespace IsoGame.Grid
             return GridToWorld(gridPos);
         }
 
+        public void SetOrigin(Vector2 newOrigin)
+        {
+            origin = newOrigin;
+        }
+
+        public void SetOriginByTileCenter(Vector2 worldPoint, Vector2Int tileCoord)
+        {
+            float ox = worldPoint.x - (tileCoord.x - tileCoord.y) * (tileWidth / 2f);
+            float oy = worldPoint.y - (tileCoord.x + tileCoord.y) * (tileHeight / 2f);
+            origin = new Vector2(ox, oy);
+        }
+
+        public void SetOriginByTileBottomVertex(Vector2 worldPoint, Vector2Int tileCoord)
+        {
+            float ox = worldPoint.x - (tileCoord.x - tileCoord.y) * (tileWidth / 2f);
+            float oy = (worldPoint.y + (tileHeight / 2f)) - (tileCoord.x + tileCoord.y) * (tileHeight / 2f);
+            origin = new Vector2(ox, oy);
+        }
+
+        public Vector3 GetTileBottomVertex(Vector2Int gridPos)
+        {
+            return GridToWorld(gridPos) + new Vector3(0f, -tileHeight / 2f, 0f);
+        }
+
+        public Vector2Int GetCenterGrid()
+        {
+            int cx = Mathf.FloorToInt(gridWidth * 0.5f);
+            int cy = Mathf.FloorToInt(gridHeight * 0.5f);
+            return new Vector2Int(cx, cy);
+        }
+
         public bool IsInBounds(Vector2Int gridPos)
         {
             return gridPos.x >= 0 && gridPos.y >= 0 && gridPos.x < gridWidth && gridPos.y < gridHeight;

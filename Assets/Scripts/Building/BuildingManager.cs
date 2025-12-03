@@ -17,6 +17,8 @@ namespace IsoGame.Building
         [SerializeField] private GameObject highlightPrefab; // A simple square sprite
         [SerializeField] private Color validColor = new Color(0, 1, 0, 0.5f);
         [SerializeField] private Color invalidColor = new Color(1, 0, 0, 0.5f);
+        [Header("Render Order")]
+        [SerializeField] private int buildingSortingOrder = 20;
 
         private BuildingData selectedBuilding;
         private GameObject previewObject;
@@ -56,10 +58,23 @@ namespace IsoGame.Building
                 if (prefabSR != null) previewSprite = prefabSR.sprite;
             }
             sr.sprite = previewSprite;
-            sr.sortingOrder = 10; // On top
+            sr.sortingOrder = 10;
             Color c = sr.color;
             c.a = 0.7f;
             sr.color = c;
+
+            Vector2Int center = GridManager.Instance.GetCenterGrid();
+            Vector2Int startPos = center;
+            if (!IsPlacementValid(center, data.size))
+            {
+                if (FindNearestValid(center, data.size, out Vector2Int found))
+                {
+                    startPos = found;
+                }
+            }
+            currentGridPos = startPos;
+            previewObject.transform.position = GridManager.Instance.GridToWorld(startPos);
+            UpdateHighlight(startPos);
         }
 
         public void UpdatePlacementPosition(Vector3 worldPosition)
@@ -178,6 +193,25 @@ namespace IsoGame.Building
             return true;
         }
 
+        public bool FindNearestValid(Vector2Int from, Vector2Int size, out Vector2Int result)
+        {
+            if (IsPlacementValid(from, size)) { result = from; return true; }
+            int maxRadius = 200;
+            for (int r = 1; r <= maxRadius; r++)
+            {
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    int dy = r - Mathf.Abs(dx);
+                    Vector2Int p1 = new Vector2Int(from.x + dx, from.y + dy);
+                    Vector2Int p2 = new Vector2Int(from.x + dx, from.y - dy);
+                    if (IsPlacementValid(p1, size)) { result = p1; return true; }
+                    if (IsPlacementValid(p2, size)) { result = p2; return true; }
+                }
+            }
+            result = from;
+            return false;
+        }
+
         public void ConfirmPlacement()
         {
             if (!isPlacing || selectedBuilding == null) return;
@@ -284,8 +318,11 @@ namespace IsoGame.Building
             GameObject buildingObj = Instantiate(data.prefab, worldPos, Quaternion.identity, buildingsContainer);
             Building building = buildingObj.GetComponent<Building>();
             if (building == null) building = buildingObj.AddComponent<Building>();
+            var sr = buildingObj.GetComponent<SpriteRenderer>();
+            if (sr != null) sr.sortingOrder = buildingSortingOrder;
             
             building.Initialize(data, gridPos);
+            building.SetSortingOrder(buildingSortingOrder);
 
             // Mark tiles as occupied
             for (int x = 0; x < data.size.x; x++)
