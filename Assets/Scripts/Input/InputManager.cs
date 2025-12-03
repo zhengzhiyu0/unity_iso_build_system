@@ -1,0 +1,164 @@
+using UnityEngine;
+using UnityEngine.EventSystems;
+using IsoGame.Building;
+
+namespace IsoGame.Inputs
+{
+    public class InputManager : MonoBehaviour
+    {
+        public static InputManager Instance { get; private set; }
+
+        [SerializeField] private Camera mainCamera;
+
+        // Events for Camera Controller
+        public float ZoomDelta { get; private set; }
+        public Vector3 DragDelta { get; private set; }
+        public bool IsDragging { get; private set; }
+
+        private Vector3 lastDragPosition;
+        private bool isTouchSupported;
+        private float longPressThreshold = 0.3f;
+        private bool pointerHeld;
+        private float pointerHeldTime;
+
+        private void Awake()
+        {
+            Instance = this;
+            if (mainCamera == null) mainCamera = Camera.main;
+            isTouchSupported = Input.touchSupported;
+        }
+
+        private void Update()
+        {
+            if (mainCamera == null) { mainCamera = Camera.main; if (mainCamera == null) return; }
+            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
+
+            HandlePlacementInput();
+            HandleCameraInput();
+        }
+
+        private void HandlePlacementInput()
+        {
+            Vector3 screenPos = Vector3.zero;
+            bool clicked = false;
+            bool released = false;
+
+            if (isTouchSupported && Input.touchCount > 0)
+            {
+                Touch touch = Input.GetTouch(0);
+                screenPos = touch.position;
+                if (touch.phase == TouchPhase.Began) { clicked = true; pointerHeld = true; pointerHeldTime = 0f; }
+                if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled) { released = true; pointerHeld = false; pointerHeldTime = 0f; }
+            }
+            else if (Input.GetMouseButtonDown(0))
+            {
+                screenPos = Input.mousePosition;
+                clicked = true;
+                pointerHeld = true;
+                pointerHeldTime = 0f;
+            }
+            else
+            {
+                screenPos = Input.mousePosition; // For hover
+            }
+
+            if (Input.GetMouseButtonUp(0)) { released = true; pointerHeld = false; pointerHeldTime = 0f; }
+
+            Vector3 worldPos = mainCamera.ScreenToWorldPoint(screenPos);
+            worldPos.z = 0;
+
+            if (BuildingManager.Instance != null)
+            {
+                BuildingManager.Instance.UpdatePlacementPosition(worldPos);
+            }
+
+            // Handle Click
+            if (clicked)
+            {
+                if (BuildingManager.Instance != null)
+                {
+                    BuildingManager.Instance.OnGridClicked(worldPos);
+                }
+            }
+
+            if (pointerHeld)
+            {
+                pointerHeldTime += Time.deltaTime;
+                if (pointerHeldTime >= longPressThreshold)
+                {
+                    if (BuildingManager.Instance != null && !BuildingManager.Instance.IsMoving())
+                    {
+                        BuildingManager.Instance.TryBeginMove(worldPos);
+                    }
+                    pointerHeld = false;
+                    pointerHeldTime = 0f;
+                }
+            }
+        }
+
+        private void HandleCameraInput()
+        {
+            ZoomDelta = 0;
+            DragDelta = Vector3.zero;
+            IsDragging = false;
+
+            bool canPan = BuildingManager.Instance == null || (!BuildingManager.Instance.IsPlacing() && !BuildingManager.Instance.IsMoving());
+
+            if (Input.GetMouseButtonDown(1) || (Input.touchCount == 1 && Input.GetTouch(0).phase == TouchPhase.Moved))
+            {
+                Vector3 currentPos = mainCamera.ScreenToWorldPoint(Input.mousePosition);
+                if (Input.touchCount > 0) currentPos = mainCamera.ScreenToWorldPoint(Input.GetTouch(0).position);
+                
+                lastDragPosition = currentPos;
+            }
+            else if (Input.GetMouseButton(1) || (Input.touchCount == 1 && Input.GetTouch(0).phase == TouchPhase.Moved))
+            {
+                Vector3 currentPos = mainCamera.ScreenToWorldPoint(Input.mousePosition);
+                if (Input.touchCount > 0) currentPos = mainCamera.ScreenToWorldPoint(Input.GetTouch(0).position);
+
+                DragDelta = lastDragPosition - currentPos;
+                IsDragging = true;
+            }
+
+            if (canPan)
+            {
+                if (Input.GetMouseButtonDown(0))
+                {
+                    Vector3 currentPos = mainCamera.ScreenToWorldPoint(Input.mousePosition);
+                    lastDragPosition = currentPos;
+                }
+                else if (Input.GetMouseButton(0))
+                {
+                    Vector3 currentPos = mainCamera.ScreenToWorldPoint(Input.mousePosition);
+                    DragDelta = lastDragPosition - currentPos;
+                    IsDragging = true;
+                }
+            }
+
+            // Zoom (Scroll Wheel or Pinch)
+            float scroll = Input.GetAxis("Mouse ScrollWheel");
+            if (scroll != 0)
+            {
+                float mult = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ? 10f : 5f;
+                ZoomDelta = -scroll * mult;
+            }
+
+            // Pinch to Zoom
+            if (Input.touchCount == 2)
+            {
+                Touch touchZero = Input.GetTouch(0);
+                Touch touchOne = Input.GetTouch(1);
+
+                Vector2 touchZeroPrevPos = touchZero.position - touchZero.deltaPosition;
+                Vector2 touchOnePrevPos = touchOne.position - touchOne.deltaPosition;
+
+                float prevTouchDeltaMag = (touchZeroPrevPos - touchOnePrevPos).magnitude;
+                float touchDeltaMag = (touchZero.position - touchOne.position).magnitude;
+
+                float deltaMagnitudeDiff = prevTouchDeltaMag - touchDeltaMag;
+
+                ZoomDelta = deltaMagnitudeDiff * 0.01f; // Sensitivity
+            }
+        }
+    }
+}

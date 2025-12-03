@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bd7669883812084d97d0b87a4902ef3, type: 3}
+  m_Name: House
+  m_EditorClassIdentifier: 
+  buildingName: 
+  size: {x: 1, y: 1}
+  prefab: {fileID: 6488185018811328132, guid: 72a93145d0f4d7a489175dfc9e74529d, type: 3}
+  icon: {fileID: 21300000, guid: a59983e611289ed4ead89d4656a8757f, type: 3}
+  constructionTime: 5
+  woodCost: 0
+  stoneCost: 0
+  producedResource: 0
+  productionAmount: 0
+  productionInterval: 0

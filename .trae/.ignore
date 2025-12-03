@@ -1,0 +1,12 @@
+# Unity 自动生成
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+UserSettings/
+
+# 缓存 / 导入数据
+[Mm]emoryCaptures/
+[Rr]ecordings/
