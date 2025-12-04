@@ -19,7 +19,7 @@ public class BuildScene : MonoBehaviour
             var cam = Camera.main;
             if (cam != null)
             {
-                var cc = cam.GetComponent<CameraController>();
+                CameraController cc = cam.GetComponent<CameraController>();
                 if (cc != null)
                 {
                     cc.MoveTo(world);

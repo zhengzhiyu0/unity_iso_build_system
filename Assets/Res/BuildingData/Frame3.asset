@@ -10,12 +10,12 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8bd7669883812084d97d0b87a4902ef3, type: 3}
-  m_Name: Frame
+  m_Name: Frame3
   m_EditorClassIdentifier: 
   buildingName: 
-  size: {x: 1, y: 1}
-  prefab: {fileID: 8680482517775338891, guid: e7d745e8db6f79842b8e4d14d2961b06, type: 3}
-  icon: {fileID: 21300000, guid: 3fa8e264fa5ab284f8a9979fd5ae3ad9, type: 3}
+  size: {x: 2, y: 1}
+  prefab: {fileID: 6488185018811328132, guid: 90df8b07f8878c04e853e49c99411439, type: 3}
+  icon: {fileID: 21300000, guid: 96238a1118da3874d96aaf08850060c6, type: 3}
   constructionTime: 5
   woodCost: 0
   stoneCost: 0

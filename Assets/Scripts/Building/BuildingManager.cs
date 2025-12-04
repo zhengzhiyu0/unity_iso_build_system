@@ -73,7 +73,7 @@ namespace IsoGame.Building
                 }
             }
             currentGridPos = startPos;
-            previewObject.transform.position = GridManager.Instance.GridToWorld(startPos);
+            previewObject.transform.position = GetPlacementAnchorWorld(startPos, data.size);
             UpdateHighlight(startPos);
         }
 
@@ -88,8 +88,9 @@ namespace IsoGame.Building
             if (gridPos != currentGridPos)
             {
                 currentGridPos = gridPos;
-                Vector3 snappedPos = GridManager.Instance.GridToWorld(gridPos);
-                if (previewObject != null) previewObject.transform.position = snappedPos;
+                Vector2Int sz = selectedBuilding != null ? selectedBuilding.size : (movingBuilding != null ? movingBuilding.Data.size : new Vector2Int(1,1));
+                Vector3 anchorPos = GetPlacementAnchorWorld(gridPos, sz);
+                if (previewObject != null) previewObject.transform.position = anchorPos;
 
                 UpdateHighlight(gridPos);
             }
@@ -259,7 +260,7 @@ namespace IsoGame.Building
             sr.sortingOrder = 10;
             var c = sr.color; c.a = 0.7f; sr.color = c;
             currentGridPos = movingOriginalPos;
-            previewObject.transform.position = GridManager.Instance.GridToWorld(currentGridPos);
+            previewObject.transform.position = GetPlacementAnchorWorld(currentGridPos, b.Data.size);
             UpdateHighlight(currentGridPos);
         }
 
@@ -309,7 +310,7 @@ namespace IsoGame.Building
 
         private void PlaceBuilding(BuildingData data, Vector2Int gridPos)
         {
-            Vector3 worldPos = GridManager.Instance.GridToWorld(gridPos);
+            Vector3 worldPos = GetPlacementAnchorWorld(gridPos, data.size);
             if (data.prefab == null)
             {
                 Debug.LogError("Building prefab is not assigned in BuildingData.");
@@ -366,6 +367,15 @@ namespace IsoGame.Building
         public bool IsPlacing()
         {
             return isPlacing;
+        }
+
+        private Vector3 GetPlacementAnchorWorld(Vector2Int basePos, Vector2Int size)
+        {
+            if (size.x <= 1 && size.y <= 1)
+            {
+                return GridManager.Instance.GridToWorld(basePos);
+            }
+            return GridManager.Instance.GetTileBottomVertex(basePos);
         }
     }
 }

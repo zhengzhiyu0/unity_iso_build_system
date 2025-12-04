@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 using IsoGame.Building;
+using IsoGame.Grid;
 
 namespace IsoGame.Inputs
 {
@@ -20,6 +21,11 @@ namespace IsoGame.Inputs
         private float longPressThreshold = 0.3f;
         private bool pointerHeld;
         private float pointerHeldTime;
+        [Header("Debug HUD")]
+        [SerializeField] private bool showGridHUD = true;
+        [SerializeField] private Color hudTextColor = Color.white;
+        [SerializeField] private int hudFontSize = 14;
+        private Vector2Int hoveredGrid;
 
         private void Awake()
         {
@@ -66,6 +72,10 @@ namespace IsoGame.Inputs
 
             Vector3 worldPos = mainCamera.ScreenToWorldPoint(screenPos);
             worldPos.z = 0;
+            if (GridManager.Instance != null)
+            {
+                hoveredGrid = GridManager.Instance.WorldToGrid(worldPos);
+            }
 
             if (BuildingManager.Instance != null)
             {
@@ -94,6 +104,15 @@ namespace IsoGame.Inputs
                     pointerHeldTime = 0f;
                 }
             }
+        }
+
+        private void OnGUI()
+        {
+            if (!showGridHUD) return;
+            var style = new GUIStyle(GUI.skin.label);
+            style.fontSize = hudFontSize;
+            style.normal.textColor = hudTextColor;
+            GUI.Label(new Rect(10, 10, 240, 24), $"Grid: {hoveredGrid.x},{hoveredGrid.y}", style);
         }
 
         private void HandleCameraInput()

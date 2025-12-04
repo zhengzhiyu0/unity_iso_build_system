@@ -202,6 +202,7 @@ MonoBehaviour:
   highlightPrefab: {fileID: 0}
   validColor: {r: 0, g: 1, b: 0, a: 0.5}
   invalidColor: {r: 1, g: 0, b: 0, a: 0.5}
+  buildingSortingOrder: 20
 --- !u!114 &436375575
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -215,11 +216,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   tilemap: {fileID: 0}
-  tileWidth: 1.28
+  tileWidth: 0.64
   tileHeight: 0.64
   origin: {x: 0, y: 0}
-  gridWidth: 30
-  gridHeight: 30
+  gridWidth: 20
+  gridHeight: 20
   drawGridGizmos: 1
   gridLineColor: {r: 1, g: 1, b: 1, a: 0.2}
 --- !u!114 &436375576
@@ -237,7 +238,7 @@ MonoBehaviour:
   testBuildings:
   - {fileID: 11400000, guid: f0a034acc021aaf4b8fd7b5872b23ea0, type: 2}
   - {fileID: 11400000, guid: cfcceec046fd3fc4b8629f2369dda4fb, type: 2}
-  alignTileCoord: {x: 0, y: 0}
+  - {fileID: 11400000, guid: 610faa7b614505f48bb7d02d1b58b628, type: 2}
 --- !u!114 &436375577
 MonoBehaviour:
   m_ObjectHideFlags: 0

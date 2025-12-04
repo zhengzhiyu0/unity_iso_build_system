@@ -1,5 +1,8 @@
 using UnityEngine;
 using UnityEngine.Tilemaps;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 namespace IsoGame.Grid
 {
@@ -18,6 +21,10 @@ namespace IsoGame.Grid
         [Header("Debug Gizmos")]
         [SerializeField] private bool drawGridGizmos = true;
         [SerializeField] private Color gridLineColor = new Color(1f, 1f, 1f, 0.2f);
+        [SerializeField] private bool drawGridCoordinates = false;
+        [SerializeField] private int coordinatesStep = 10;
+        [SerializeField] private Color coordinatesColor = new Color(1f, 1f, 0f, 1f);
+        [SerializeField] private int coordinatesFontSize = 12;
 
         private void Awake()
         {
@@ -126,6 +133,19 @@ namespace IsoGame.Grid
                     Gizmos.DrawLine(right, bottom);
                     Gizmos.DrawLine(bottom, left);
                     Gizmos.DrawLine(left, top);
+
+#if UNITY_EDITOR
+                    if (drawGridCoordinates)
+                    {
+                        if ((gx % Mathf.Max(1, coordinatesStep)) == 0 && (gy % Mathf.Max(1, coordinatesStep)) == 0)
+                        {
+                            var style = new GUIStyle();
+                            style.normal.textColor = coordinatesColor;
+                            style.fontSize = coordinatesFontSize;
+                            Handles.Label(center, $"{gx},{gy}", style);
+                        }
+                    }
+#endif
                 }
             }
         }
