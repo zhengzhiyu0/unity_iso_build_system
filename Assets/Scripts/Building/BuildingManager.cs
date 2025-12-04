@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.Tilemaps;
 using System.Collections.Generic;
 using IsoGame.Grid;
+using IsoGame.UI;
 
 namespace IsoGame.Building
 {
@@ -19,6 +20,9 @@ namespace IsoGame.Building
         [SerializeField] private Color invalidColor = new Color(1, 0, 0, 0.5f);
         [Header("Render Order")]
         [SerializeField] private int buildingSortingOrder = 20;
+        [Header("Auto Placement")]
+        [SerializeField] private bool useCenterAsDefaultSpawn = true;
+        [SerializeField] private Vector2Int defaultSpawnGrid = new Vector2Int(0, 0);
 
         private BuildingData selectedBuilding;
         private GameObject previewObject;
@@ -29,6 +33,7 @@ namespace IsoGame.Building
         private bool isMoving = false;
         private Building movingBuilding;
         private Vector2Int movingOriginalPos;
+        private bool previewFollow = false;
 
         // Dictionary to track occupied tiles
         private Dictionary<Vector2Int, Building> occupiedTiles = new Dictionary<Vector2Int, Building>();
@@ -47,6 +52,7 @@ namespace IsoGame.Building
 
             selectedBuilding = data;
             isPlacing = true;
+            previewFollow = false;
             
             // Create a preview object
             previewObject = new GameObject("BuildingPreview");
@@ -63,11 +69,11 @@ namespace IsoGame.Building
             c.a = 0.7f;
             sr.color = c;
 
-            Vector2Int center = GridManager.Instance.GetCenterGrid();
-            Vector2Int startPos = center;
-            if (!IsPlacementValid(center, data.size))
+            Vector2Int spawn = GetDefaultSpawnGrid();
+            Vector2Int startPos = spawn;
+            if (!IsPlacementValid(spawn, data.size))
             {
-                if (FindNearestValid(center, data.size, out Vector2Int found))
+                if (FindNearestValid(spawn, data.size, out Vector2Int found))
                 {
                     startPos = found;
                 }
@@ -75,6 +81,11 @@ namespace IsoGame.Building
             currentGridPos = startPos;
             previewObject.transform.position = GetPlacementAnchorWorld(startPos, data.size);
             UpdateHighlight(startPos);
+            var ui = IsoGame.UI.UIManager.Instance != null ? IsoGame.UI.UIManager.Instance : UnityEngine.Object.FindObjectOfType<IsoGame.UI.UIManager>();
+            if (ui != null)
+            {
+                ui.ShowActionOverlay(GetOverlayAnchorForPreview(), () => ConfirmPlacement(), () => CancelPlacement());
+            }
         }
 
         public void UpdatePlacementPosition(Vector3 worldPosition)
@@ -82,6 +93,7 @@ namespace IsoGame.Building
             if (!isPlacing && !isMoving) return;
             if (isPlacing && selectedBuilding == null) return;
             if (isMoving && movingBuilding == null) return;
+            if (isPlacing && !previewFollow) return;
 
             Vector2Int gridPos = GridManager.Instance.WorldToGrid(worldPosition);
             
@@ -93,6 +105,11 @@ namespace IsoGame.Building
                 if (previewObject != null) previewObject.transform.position = anchorPos;
 
                 UpdateHighlight(gridPos);
+                if (previewObject != null)
+                {
+                    var ui2 = IsoGame.UI.UIManager.Instance != null ? IsoGame.UI.UIManager.Instance : UnityEngine.Object.FindObjectOfType<IsoGame.UI.UIManager>();
+                    if (ui2 != null) ui2.UpdateActionOverlay(GetOverlayAnchorForPreview());
+                }
             }
         }
 
@@ -213,6 +230,28 @@ namespace IsoGame.Building
             return false;
         }
 
+        public Vector2Int GetDefaultSpawnGrid()
+        {
+            return useCenterAsDefaultSpawn ? GridManager.Instance.GetCenterGrid() : defaultSpawnGrid;
+        }
+
+        public bool SpawnBuilding(BuildingData data)
+        {
+            if (data == null) return false;
+            Vector2Int start = GetDefaultSpawnGrid();
+            Vector2Int pos = start;
+            if (!IsPlacementValid(start, data.size))
+            {
+                if (!FindNearestValid(start, data.size, out pos))
+                {
+                    Debug.LogWarning($"No valid position found near {start} for {data.buildingName}");
+                    return false;
+                }
+            }
+            PlaceBuilding(data, pos);
+            return true;
+        }
+
         public void ConfirmPlacement()
         {
             if (!isPlacing || selectedBuilding == null) return;
@@ -235,13 +274,24 @@ namespace IsoGame.Building
             if (previewObject) Destroy(previewObject);
             foreach (var go in highlightTiles) Destroy(go);
             highlightTiles.Clear();
+            if (UIManager.Instance != null) UIManager.Instance.HideActionOverlay();
         }
 
         public void TryBeginMove(Vector3 worldPos)
         {
             if (isMoving) return;
             Vector2Int gridPos = GridManager.Instance.WorldToGrid(worldPos);
-            if (occupiedTiles.TryGetValue(gridPos, out Building b))
+            Building b = null;
+            if (!occupiedTiles.TryGetValue(gridPos, out b))
+            {
+                var set = new HashSet<Building>(occupiedTiles.Values);
+                foreach (var candidate in set)
+                {
+                    var sr = candidate.GetComponent<SpriteRenderer>();
+                    if (sr != null && sr.bounds.Contains(worldPos)) { b = candidate; break; }
+                }
+            }
+            if (b != null)
             {
                 BeginMove(b);
             }
@@ -262,6 +312,11 @@ namespace IsoGame.Building
             currentGridPos = movingOriginalPos;
             previewObject.transform.position = GetPlacementAnchorWorld(currentGridPos, b.Data.size);
             UpdateHighlight(currentGridPos);
+            var ui3 = IsoGame.UI.UIManager.Instance != null ? IsoGame.UI.UIManager.Instance : UnityEngine.Object.FindObjectOfType<IsoGame.UI.UIManager>();
+            if (ui3 != null)
+            {
+                ui3.ShowActionOverlay(GetOverlayAnchorForPreview(), () => ConfirmMove(), () => CancelMove());
+            }
         }
 
         private void ConfirmMove()
@@ -288,7 +343,8 @@ namespace IsoGame.Building
                     occupiedTiles[pos] = movingBuilding;
                 }
             }
-            movingBuilding.transform.position = GridManager.Instance.GridToWorld(currentGridPos);
+            Vector3 finalPos = previewObject != null ? previewObject.transform.position : GetPlacementAnchorWorld(currentGridPos, size);
+            movingBuilding.transform.position = finalPos;
             movingBuilding.SetGridPosition(currentGridPos);
             movingOriginalPos = currentGridPos;
             CancelMovement();
@@ -301,6 +357,7 @@ namespace IsoGame.Building
             if (previewObject) Destroy(previewObject);
             foreach (var go in highlightTiles) Destroy(go);
             highlightTiles.Clear();
+            if (UIManager.Instance != null) UIManager.Instance.HideActionOverlay();
         }
 
         public void CancelMove()
@@ -310,7 +367,7 @@ namespace IsoGame.Building
 
         private void PlaceBuilding(BuildingData data, Vector2Int gridPos)
         {
-            Vector3 worldPos = GetPlacementAnchorWorld(gridPos, data.size);
+            Vector3 worldPos = previewObject != null ? previewObject.transform.position : GetPlacementAnchorWorld(gridPos, data.size);
             if (data.prefab == null)
             {
                 Debug.LogError("Building prefab is not assigned in BuildingData.");
@@ -339,23 +396,11 @@ namespace IsoGame.Building
         // Method to handle click from InputManager
         public void OnGridClicked(Vector3 worldPos)
         {
-            if (isPlacing)
+            if (isPlacing) return;
+            if (isMoving) return;
+            Vector2Int gridPos = GridManager.Instance.WorldToGrid(worldPos);
+            if (occupiedTiles.TryGetValue(gridPos, out Building building))
             {
-                ConfirmPlacement();
-            }
-            else
-            {
-                if (isMoving)
-                {
-                    ConfirmMove();
-                }
-                else
-                {
-                    Vector2Int gridPos = GridManager.Instance.WorldToGrid(worldPos);
-                    if (occupiedTiles.TryGetValue(gridPos, out Building building))
-                    {
-                    }
-                }
             }
         }
 
@@ -369,6 +414,29 @@ namespace IsoGame.Building
             return isPlacing;
         }
 
+        public bool IsPointerOnPreview(Vector3 worldPos)
+        {
+            if (previewObject == null) return false;
+            var sr = previewObject.GetComponent<SpriteRenderer>();
+            if (sr == null) return false;
+            return sr.bounds.Contains(worldPos);
+        }
+
+        public bool TryBeginPreviewDrag(Vector3 worldPos)
+        {
+            if (IsPointerOnPreview(worldPos))
+            {
+                previewFollow = true;
+                return true;
+            }
+            return false;
+        }
+
+        public void EndPreviewDrag()
+        {
+            previewFollow = false;
+        }
+
         private Vector3 GetPlacementAnchorWorld(Vector2Int basePos, Vector2Int size)
         {
             if (size.x <= 1 && size.y <= 1)
@@ -376,6 +444,21 @@ namespace IsoGame.Building
                 return GridManager.Instance.GridToWorld(basePos);
             }
             return GridManager.Instance.GetTileBottomVertex(basePos);
+        }
+
+        private Vector3 GetOverlayAnchorForPreview()
+        {
+            if (previewObject != null)
+            {
+                var sr = previewObject.GetComponent<SpriteRenderer>();
+                if (sr != null)
+                {
+                    var b = sr.bounds;
+                    return new Vector3(b.center.x, b.max.y, 0f);
+                }
+                return previewObject.transform.position;
+            }
+            return Vector3.zero;
         }
     }
 }

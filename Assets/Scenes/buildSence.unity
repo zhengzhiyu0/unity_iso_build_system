@@ -172,6 +172,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   availableBuildings: []
+  overlayScreenOffset: {x: 0, y: 40}
+  worldCanvasScale: 0.01
+  overlayWorldOffsetY: 0
+  overlaySpacing: 8
+  confirmButtonPrefab: {fileID: 1078961604265378381, guid: 2b87bade99df2f7489015f00f3bdcd83, type: 3}
+  cancelButtonPrefab: {fileID: 1078961604265378381, guid: 201662fe71e89834eb26c0bfca132336, type: 3}
 --- !u!114 &436375573
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -185,6 +191,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   mainCamera: {fileID: 540794919}
+  showGridHUD: 1
+  hudTextColor: {r: 1, g: 1, b: 1, a: 1}
+  hudFontSize: 14
+  holdMoveTolerancePixels: 10
 --- !u!114 &436375574
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -200,9 +210,11 @@ MonoBehaviour:
   groundTilemap: {fileID: 0}
   buildingsContainer: {fileID: 0}
   highlightPrefab: {fileID: 0}
-  validColor: {r: 0, g: 1, b: 0, a: 0.5}
+  validColor: {r: 0, g: 1, b: 0, a: 1}
   invalidColor: {r: 1, g: 0, b: 0, a: 0.5}
   buildingSortingOrder: 20
+  useCenterAsDefaultSpawn: 1
+  defaultSpawnGrid: {x: 0, y: 0}
 --- !u!114 &436375575
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -223,6 +235,10 @@ MonoBehaviour:
   gridHeight: 20
   drawGridGizmos: 1
   gridLineColor: {r: 1, g: 1, b: 1, a: 0.2}
+  drawGridCoordinates: 1
+  coordinatesStep: 10
+  coordinatesColor: {r: 1, g: 1, b: 0, a: 1}
+  coordinatesFontSize: 12
 --- !u!114 &436375576
 MonoBehaviour:
   m_ObjectHideFlags: 0

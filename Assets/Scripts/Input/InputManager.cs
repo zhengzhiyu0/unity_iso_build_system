@@ -26,12 +26,18 @@ namespace IsoGame.Inputs
         [SerializeField] private Color hudTextColor = Color.white;
         [SerializeField] private int hudFontSize = 14;
         private Vector2Int hoveredGrid;
+        private Vector2 lastPointerScreenPos;
+        private Vector2 holdStartScreenPos;
+        private bool holdCancelled;
+        [SerializeField] private float holdMoveTolerancePixels = 10f;
 
         private void Awake()
         {
             Instance = this;
             if (mainCamera == null) mainCamera = Camera.main;
             isTouchSupported = Input.touchSupported;
+            lastPointerScreenPos = Input.mousePosition;
+            holdStartScreenPos = lastPointerScreenPos;
         }
 
         private void Update()
@@ -53,8 +59,9 @@ namespace IsoGame.Inputs
             {
                 Touch touch = Input.GetTouch(0);
                 screenPos = touch.position;
-                if (touch.phase == TouchPhase.Began) { clicked = true; pointerHeld = true; pointerHeldTime = 0f; }
-                if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled) { released = true; pointerHeld = false; pointerHeldTime = 0f; }
+                if (touch.phase == TouchPhase.Began) { clicked = true; pointerHeld = true; pointerHeldTime = 0f; holdStartScreenPos = screenPos; holdCancelled = false; }
+                if (touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled) { released = true; pointerHeld = false; pointerHeldTime = 0f; holdCancelled = false; }
+                
             }
             else if (Input.GetMouseButtonDown(0))
             {
@@ -62,6 +69,8 @@ namespace IsoGame.Inputs
                 clicked = true;
                 pointerHeld = true;
                 pointerHeldTime = 0f;
+                holdStartScreenPos = screenPos;
+                holdCancelled = false;
             }
             else
             {
@@ -77,31 +86,72 @@ namespace IsoGame.Inputs
                 hoveredGrid = GridManager.Instance.WorldToGrid(worldPos);
             }
 
-            if (BuildingManager.Instance != null)
+            if (BuildingManager.Instance != null && pointerHeld)
             {
                 BuildingManager.Instance.UpdatePlacementPosition(worldPos);
             }
+            lastPointerScreenPos = new Vector2(screenPos.x, screenPos.y);
 
-            // Handle Click
+            // Handle Click / Begin Drag
             if (clicked)
             {
                 if (BuildingManager.Instance != null)
                 {
-                    BuildingManager.Instance.OnGridClicked(worldPos);
+                    if (BuildingManager.Instance.IsPlacing())
+                    {
+                        bool began = BuildingManager.Instance.TryBeginPreviewDrag(worldPos);
+                        if (!began)
+                        {
+                            BuildingManager.Instance.OnGridClicked(worldPos);
+                        }
+                    }
+                    else
+                    {
+                        if (BuildingManager.Instance.IsMoving())
+                        {
+                            BuildingManager.Instance.OnGridClicked(worldPos);
+                        }
+                        else
+                        {
+                            BuildingManager.Instance.TryBeginMove(worldPos);
+                            if (!BuildingManager.Instance.IsMoving())
+                            {
+                                BuildingManager.Instance.OnGridClicked(worldPos);
+                            }
+                        }
+                    }
                 }
             }
 
             if (pointerHeld)
             {
                 pointerHeldTime += Time.deltaTime;
+                if (!holdCancelled)
+                {
+                    float d = (new Vector2(screenPos.x, screenPos.y) - holdStartScreenPos).magnitude;
+                    if (d > holdMoveTolerancePixels) holdCancelled = true;
+                }
                 if (pointerHeldTime >= longPressThreshold)
                 {
-                    if (BuildingManager.Instance != null && !BuildingManager.Instance.IsMoving())
+                    if (BuildingManager.Instance != null && !holdCancelled)
                     {
-                        BuildingManager.Instance.TryBeginMove(worldPos);
+                        if (BuildingManager.Instance.IsPlacing())
+                        {
+                            BuildingManager.Instance.TryBeginPreviewDrag(worldPos);
+                        }
+                        else if (!BuildingManager.Instance.IsMoving())
+                        {
+                            BuildingManager.Instance.TryBeginMove(worldPos);
+                        }
                     }
-                    pointerHeld = false;
-                    pointerHeldTime = 0f;
+                }
+            }
+
+            if (released)
+            {
+                if (BuildingManager.Instance != null)
+                {
+                    BuildingManager.Instance.EndPreviewDrag();
                 }
             }
         }
