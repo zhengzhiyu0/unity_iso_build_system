@@ -20,6 +20,10 @@ namespace IsoGame.Building
         [SerializeField] private Color invalidColor = new Color(1, 0, 0, 0.5f);
         [Header("Render Order")]
         [SerializeField] private int buildingSortingOrder = 20;
+        [SerializeField] private int yOrderMultiplier = 100;
+        [SerializeField] private int yOrderBase = 0;
+        [SerializeField] private int previewOrderOffset = 0;
+        [SerializeField] private int foregroundMinOrder = 100;
         [Header("Auto Placement")]
         [SerializeField] private bool useCenterAsDefaultSpawn = true;
         [SerializeField] private Vector2Int defaultSpawnGrid = new Vector2Int(0, 0);
@@ -80,6 +84,8 @@ namespace IsoGame.Building
             }
             currentGridPos = startPos;
             previewObject.transform.position = GetPlacementAnchorWorld(startPos, data.size);
+            var psr = previewObject.GetComponent<SpriteRenderer>();
+            if (psr != null) psr.sortingOrder = Mathf.Max(ComputeSortingOrder(previewObject.transform.position) + previewOrderOffset, foregroundMinOrder);
             UpdateHighlight(startPos);
             var ui = IsoGame.UI.UIManager.Instance != null ? IsoGame.UI.UIManager.Instance : UnityEngine.Object.FindObjectOfType<IsoGame.UI.UIManager>();
             if (ui != null)
@@ -103,6 +109,8 @@ namespace IsoGame.Building
                 Vector2Int sz = selectedBuilding != null ? selectedBuilding.size : (movingBuilding != null ? movingBuilding.Data.size : new Vector2Int(1,1));
                 Vector3 anchorPos = GetPlacementAnchorWorld(gridPos, sz);
                 if (previewObject != null) previewObject.transform.position = anchorPos;
+                var psr2 = previewObject != null ? previewObject.GetComponent<SpriteRenderer>() : null;
+                if (psr2 != null) psr2.sortingOrder = Mathf.Max(ComputeSortingOrder(anchorPos) + previewOrderOffset, foregroundMinOrder);
 
                 UpdateHighlight(gridPos);
                 if (previewObject != null)
@@ -311,11 +319,13 @@ namespace IsoGame.Building
             var c = sr.color; c.a = 0.7f; sr.color = c;
             currentGridPos = movingOriginalPos;
             previewObject.transform.position = GetPlacementAnchorWorld(currentGridPos, b.Data.size);
+            var msr = previewObject.GetComponent<SpriteRenderer>();
+            if (msr != null) msr.sortingOrder = Mathf.Max(ComputeSortingOrder(previewObject.transform.position) + previewOrderOffset, foregroundMinOrder);
             UpdateHighlight(currentGridPos);
             var ui3 = IsoGame.UI.UIManager.Instance != null ? IsoGame.UI.UIManager.Instance : UnityEngine.Object.FindObjectOfType<IsoGame.UI.UIManager>();
             if (ui3 != null)
             {
-                ui3.ShowActionOverlay(GetOverlayAnchorForPreview(), () => ConfirmMove(), () => CancelMove());
+                ui3.ShowActionOverlay(GetOverlayAnchorForPreview(), () => ConfirmMove(), () => RemoveMovingBuilding());
             }
         }
 
@@ -346,6 +356,8 @@ namespace IsoGame.Building
             Vector3 finalPos = previewObject != null ? previewObject.transform.position : GetPlacementAnchorWorld(currentGridPos, size);
             movingBuilding.transform.position = finalPos;
             movingBuilding.SetGridPosition(currentGridPos);
+            var mbsr = movingBuilding.GetComponent<SpriteRenderer>();
+            if (mbsr != null) mbsr.sortingOrder = Mathf.Max(ComputeSortingOrder(finalPos) + yOrderBase, foregroundMinOrder);
             movingOriginalPos = currentGridPos;
             CancelMovement();
         }
@@ -358,6 +370,25 @@ namespace IsoGame.Building
             foreach (var go in highlightTiles) Destroy(go);
             highlightTiles.Clear();
             if (UIManager.Instance != null) UIManager.Instance.HideActionOverlay();
+        }
+
+        private void RemoveMovingBuilding()
+        {
+            if (!isMoving || movingBuilding == null) return;
+            Vector2Int size = movingBuilding.Data.size;
+            for (int x = 0; x < size.x; x++)
+            {
+                for (int y = 0; y < size.y; y++)
+                {
+                    Vector2Int pos = new Vector2Int(movingOriginalPos.x + x, movingOriginalPos.y + y);
+                    if (occupiedTiles.TryGetValue(pos, out Building occ) && occ == movingBuilding)
+                    {
+                        occupiedTiles.Remove(pos);
+                    }
+                }
+            }
+            Destroy(movingBuilding.gameObject);
+            CancelMovement();
         }
 
         public void CancelMove()
@@ -377,10 +408,10 @@ namespace IsoGame.Building
             Building building = buildingObj.GetComponent<Building>();
             if (building == null) building = buildingObj.AddComponent<Building>();
             var sr = buildingObj.GetComponent<SpriteRenderer>();
-            if (sr != null) sr.sortingOrder = buildingSortingOrder;
+            if (sr != null) sr.sortingOrder = Mathf.Max(ComputeSortingOrder(worldPos) + yOrderBase, foregroundMinOrder);
             
             building.Initialize(data, gridPos);
-            building.SetSortingOrder(buildingSortingOrder);
+            building.SetSortingOrder(Mathf.Max(ComputeSortingOrder(worldPos) + yOrderBase, foregroundMinOrder));
 
             // Mark tiles as occupied
             for (int x = 0; x < data.size.x; x++)
@@ -459,6 +490,11 @@ namespace IsoGame.Building
                 return previewObject.transform.position;
             }
             return Vector3.zero;
+        }
+
+        private int ComputeSortingOrder(Vector3 worldPos)
+        {
+            return Mathf.RoundToInt(-worldPos.y * yOrderMultiplier);
         }
     }
 }
